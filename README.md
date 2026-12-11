@@ -6,6 +6,8 @@ Telas do sistema de requisições internas do Poupatempo da Saúde, publicadas n
 
 Os setores pedem materiais pelo site, recebem um número e acompanham o atendimento. A equipe responsável separa e registra o que foi entregue num painel com login.
 
+Desde 2026-12-11 o caminho principal para pedir é a **Intranet** (https://portais.santoandre.sp.gov.br/poupatempo/requisicoes/), com formulários do Elementor que mandam a requisição direto ao script. O painel deste site aparece dentro da Intranet ("Painel das equipes"), e o Acompanhar continua aqui. A ficha `requisitar.html` segue funcionando.
+
 O site é só a parte visual. Os dados ficam em planilhas Google, acessadas por um Google Apps Script publicado como App da Web. O código desse script está no repositório privado [`requisicoes-apps-script`](https://github.com/tipoupatempo/requisicoes-apps-script).
 
 ## Fichas
@@ -25,7 +27,7 @@ Sem `?tipo=` as telas abrem a ficha da Farmácia, para que os links antigos cont
 | --- | --- | --- |
 | `index.html` | Todos | Página inicial: escolher a ficha, acompanhar uma requisição ou entrar no painel. |
 | `requisitar.html` | Qualquer funcionário, sem login | Ficha de requisição. |
-| `acompanhar.html` | Quem enviou | Consulta pelo número (`acompanhar.html?n=REQ-2026-0001`). |
+| `acompanhar.html` | Quem enviou | Consulta pelo número (`acompanhar.html?n=REQ-2026-0001`) ou lista do setor (`acompanhar.html?setor=CME`). |
 | `painel.html` | Equipe responsável, com usuário e senha | Fila de requisições e registro do atendimento. |
 | `config.js` | — | Nome, títulos, prefixo e endereço do App da Web de cada ficha. |
 | `assets/base.css` | — | Estilo base (cores, tema claro/escuro, botões, campos). |
@@ -43,6 +45,8 @@ Sem `?tipo=` as telas abrem a ficha da Farmácia, para que os links antigos cont
 
 ### Acompanhar
 Mostra status, itens com quantidade solicitada e atendida, observação e histórico. Não mostra nomes.
+
+Sem o número, a pessoa escolhe o setor e vê as requisições dele em aberto e as encerradas nos últimos 30 dias (é o link "Ver as requisições do setor" dos formulários da Intranet). Clicar no número abre o andamento.
 
 ### Painel
 - Login com usuário e senha da planilha. Na primeira entrada (senha provisória) é obrigatório criar a própria senha. Sessão de até 6 horas, guardada só na aba do navegador.
@@ -81,6 +85,7 @@ Resposta: `{ "ok": true, "dados": ... }` ou `{ "ok": false, "erro": "mensagem" }
 | `dadosTela` | — | todas |
 | `enviarRequisicao` | dados da ficha | requisitar |
 | `consultarRequisicao` | `numero` | acompanhar |
+| `requisicoesDoSetor` | `setor` | acompanhar |
 | `entrar` / `sair` | `usuario, senha` / `token` | painel |
 | `trocarSenha` | `token, atual, nova` | painel |
 | `listarRequisicoes` | `token` | painel |
