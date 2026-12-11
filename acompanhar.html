@@ -29,6 +29,18 @@
       </div>
     </form>
 
+    <form id="busca-setor" class="cartao" style="margin-top: 16px">
+      <h2 style="margin-top:0">Requisições do setor</h2>
+      <p class="sub">Não tem o número? Veja as requisições recentes do seu setor.</p>
+      <div class="busca">
+        <div>
+          <label for="setor">Setor</label>
+          <select id="setor"><option value="">Carregando…</option></select>
+        </div>
+        <button type="submit" class="botao botao-secundario" id="ver-setor">Ver</button>
+      </div>
+    </form>
+
     <div id="erro" class="alerta alerta-erro oculto" role="alert" style="margin-top: 16px"></div>
     <section id="resultado" class="cartao oculto" style="margin-top: 16px"></section>
     <p class="rodape-links"><a href="index.html">Voltar ao início</a></p>
@@ -76,7 +88,62 @@
       if (el('numero').value.trim()) consultar(el('numero').value);
     });
 
-    const numeroInicial = new URLSearchParams(location.search).get('n');
+    // Lista do setor: sem nomes, como a consulta pelo número
+    async function verSetor(setor) {
+      const botao = el('ver-setor');
+      el('erro').classList.add('oculto');
+      botao.disabled = true;
+      botao.innerHTML = '<span class="girando"></span>';
+      try {
+        const r = await chamar('requisicoesDoSetor', setor);
+        el('resultado').innerHTML = '<h2 style="margin-top:0">' + esc(setor) + '</h2>' +
+          (r.requisicoes.length ? '<p class="sub">Em aberto e encerradas nos últimos 30 dias, da mais nova para a mais antiga. Clique no número para ver o andamento.</p>' +
+            r.requisicoes.map(q =>
+              '<div class="cab-resultado" style="margin-top:20px"><h3 style="margin:0"><a href="#" data-numero="' + esc(q.numero) + '">' + esc(q.numero) + '</a> ' +
+              '<small class="sub">' + esc(dataHora(q.data)) + '</small></h3>' + seloStatus(q.status) + '</div>' +
+              (q.observacao ? '<div class="alerta alerta-info"><strong>' + esc(FICHA.nome) + ':</strong> ' + esc(q.observacao) + '</div>' : '') +
+              '<div class="rolagem"><table class="tabela"><thead><tr><th>Descrição</th><th>Unid.</th><th class="num">Solicitada</th><th class="num">Atendida</th></tr></thead><tbody>' +
+              q.itens.map(it => '<tr><td>' + esc(it.descricao) + '</td><td>' + esc(it.unidade) + '</td>' +
+                '<td class="num">' + esc(numeroBr(it.solicitada)) + '</td><td class="num">' + esc(numeroBr(it.atendida)) + '</td></tr>').join('') +
+              '</tbody></table></div>').join('')
+            : '<p class="sub">Nenhuma requisição deste setor nos últimos 30 dias.</p>');
+        el('resultado').classList.remove('oculto');
+      } catch (e) {
+        mostrarErro(mensagemErro(e));
+      } finally {
+        botao.disabled = false;
+        botao.textContent = 'Ver';
+      }
+    }
+
+    el('busca-setor').addEventListener('submit', e => {
+      e.preventDefault();
+      if (el('setor').value) verSetor(el('setor').value);
+    });
+    el('resultado').addEventListener('click', e => {
+      const link = e.target.closest('[data-numero]');
+      if (!link) return;
+      e.preventDefault();
+      el('numero').value = link.dataset.numero;
+      consultar(link.dataset.numero);
+      window.scrollTo(0, 0);
+    });
+
+    const parametros = new URLSearchParams(location.search);
+    const setorInicial = parametros.get('setor');
+    function preencherSetores(setores) {
+      const escolhido = el('setor').value || setorInicial || '';
+      el('setor').length = 0;
+      el('setor').add(new Option('Selecione…', ''));
+      setores.forEach(s => el('setor').add(new Option(s, s)));
+      if (setores.includes(escolhido)) el('setor').value = escolhido;
+    }
+    carregarDadosTela(d => preencherSetores(d.setores)).then(d => {
+      preencherSetores(d.setores);
+      if (setorInicial && !parametros.get('n') && d.setores.includes(setorInicial)) verSetor(setorInicial);
+    }).catch(() => { el('setor').options[0].textContent = 'Não foi possível carregar'; });
+
+    const numeroInicial = parametros.get('n');
     if (numeroInicial) {
       el('numero').value = numeroInicial;
       consultar(numeroInicial);
