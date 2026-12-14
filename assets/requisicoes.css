@@ -115,6 +115,18 @@ input.combo[type=text] { padding-right: 28px; background-image: linear-gradient(
 .acoes textarea { min-height: 70px; }
 .acoes-botoes { display: flex; justify-content: flex-end; }
 
+/* Usuários (só administrador) */
+.cab-usuarios { margin-bottom: 16px; }
+.cab-usuarios .sub { margin: 0; }
+.form-usuario { margin-bottom: 16px; }
+.checks-usuario { display: flex; gap: 8px 24px; flex-wrap: wrap; margin-bottom: 16px; }
+.linha-usuario { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 1.5fr) 120px 270px; border-bottom: 1px solid var(--fundo); }
+.linha-usuario.inativo { color: var(--texto-3); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.acoes-usuario { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.acoes-usuario .botao { padding: 6px 10px; font-size: 13px; }
+.botao-perigo { color: var(--vermelho); }
+
 @media (max-width: 900px) {
   .filtros { grid-template-columns: 1fr 1fr; }
   .busca-campo, .filtros-botoes { grid-column: 1 / -1; }
@@ -124,6 +136,9 @@ input.combo[type=text] { padding-right: 28px; background-image: linear-gradient(
   .item-qtd, .item-atendente { display: none; }
   .item-pedido { grid-column: 1 / -1; grid-row: 2; }
   .indicadores { grid-template-columns: 1fr 1fr; }
+  .linha-usuario { grid-template-columns: 1fr; }
+  .linha-usuario .item-pedido { grid-row: auto; }
+  .acoes-usuario { justify-content: flex-start; }
 }
 
 /* No celular cada item da ficha vira um cartão */

@@ -16,6 +16,7 @@
       <div class="topo-acoes">
         <div class="usuario oculto" id="barra-usuario">
           <span class="nome" id="nome-usuario"></span>
+          <button type="button" class="botao botao-claro oculto" id="abrir-usuarios">Usuários</button>
           <button type="button" class="botao botao-claro" id="abrir-troca">Trocar senha</button>
           <button type="button" class="botao botao-claro" id="sair">Sair</button>
         </div>
@@ -71,6 +72,49 @@
     </div>
   </section>
 
+  <section id="tela-usuarios" class="painel oculto">
+    <div class="cab-resultado cab-usuarios">
+      <div>
+        <h1>Usuários</h1>
+        <p class="sub">Quem entra neste painel. Conta nova e senha liberada recebem a senha inicial, que vale 7 dias e só serve para a pessoa criar a própria senha.</p>
+      </div>
+      <button type="button" class="botao botao-secundario" id="voltar-painel">Voltar às requisições</button>
+    </div>
+    <form id="form-usuario" class="cartao form-usuario" novalidate>
+      <h2 id="u-titulo">Cadastrar usuário</h2>
+      <div id="erro-usuario" class="alerta alerta-erro oculto" role="alert"></div>
+      <div id="ok-usuario" class="alerta alerta-info oculto" role="status"></div>
+      <div class="grade-2">
+        <div class="campo">
+          <label for="u-nome">Nome</label>
+          <input type="text" id="u-nome" maxlength="60" autocomplete="off">
+        </div>
+        <div class="campo">
+          <label for="u-usuario">Usuário <span class="dica">(para entrar; ex.: maria.silva)</span></label>
+          <input type="text" id="u-usuario" maxlength="40" autocomplete="off" autocapitalize="off">
+        </div>
+        <div class="campo">
+          <label for="u-email">E-mail <span class="dica">(opcional)</span></label>
+          <input type="email" id="u-email" maxlength="120" autocomplete="off">
+        </div>
+      </div>
+      <div class="checks-usuario">
+        <label class="check"><input type="checkbox" id="u-admin"> Administrador (cuida dos usuários)</label>
+        <label class="check"><input type="checkbox" id="u-avisos"> Recebe e-mail de requisição nova</label>
+      </div>
+      <div class="botoes-modal">
+        <button type="button" class="botao botao-secundario oculto" id="u-cancelar">Cancelar edição</button>
+        <button type="submit" class="botao botao-primario" id="u-salvar">Cadastrar</button>
+      </div>
+    </form>
+    <div class="lista">
+      <div class="linha linha-usuario lista-cab">
+        <span>Nome</span><span>E-mail</span><span>Situação</span><span>Último acesso</span><span></span>
+      </div>
+      <div id="lista-usuarios"></div>
+    </div>
+  </section>
+
   <div id="fundo-gaveta" class="fundo-gaveta oculto"></div>
   <aside id="gaveta" class="gaveta oculto" role="dialog" aria-modal="true" aria-labelledby="gaveta-titulo">
     <div class="gaveta-cab">
@@ -91,7 +135,7 @@
         <input type="password" id="t-atual" autocomplete="current-password">
       </div>
       <div class="campo">
-        <label for="t-nova">Nova senha <span class="dica">(mínimo 6 caracteres)</span></label>
+        <label for="t-nova">Nova senha <span class="dica">(mínimo 8 caracteres)</span></label>
         <input type="password" id="t-nova" autocomplete="new-password">
       </div>
       <div class="campo">
@@ -140,6 +184,7 @@
       estado.sessao = sessao;
       salvarSessao();
       el('nome-usuario').textContent = sessao.nome;
+      el('abrir-usuarios').classList.toggle('oculto', !sessao.admin);
       el('barra-usuario').classList.remove('oculto');
       el('tela-login').classList.add('oculto');
       el('tela-painel').classList.remove('oculto');
@@ -197,6 +242,7 @@
       fechar();
       el('barra-usuario').classList.add('oculto');
       el('tela-painel').classList.add('oculto');
+      el('tela-usuarios').classList.add('oculto');
       el('tela-login').classList.remove('oculto');
       el('senha').value = '';
       el('erro-login').textContent = aviso || '';
@@ -254,7 +300,7 @@
       const atual = el('campo-atual').classList.contains('oculto') ? estado.senhaLogin : el('t-atual').value;
       const nova = el('t-nova').value;
       if (!atual) return erroTroca('Informe a senha atual.');
-      if (nova.length < 6) return erroTroca('A nova senha precisa ter pelo menos 6 caracteres.');
+      if (nova.length < 8) return erroTroca('A nova senha precisa ter pelo menos 8 caracteres.');
       if (nova !== el('t-confirma').value) return erroTroca('As duas senhas novas não são iguais.');
 
       const botao = el('t-salvar');
@@ -476,6 +522,156 @@
         botao.textContent = 'Salvar';
       }
     }
+
+    // ---------- Usuários (só administrador) ----------
+
+    // editando: usuário da conta aberta no formulário; vazio = cadastro novo
+    const contas = { lista: [], editando: '' };
+
+    function mostrarUsuarios(sim) {
+      el('tela-usuarios').classList.toggle('oculto', !sim);
+      el('tela-painel').classList.toggle('oculto', sim);
+      el('abrir-usuarios').classList.toggle('oculto', sim || !estado.sessao.admin);
+      if (sim) {
+        limparFormUsuario();
+        carregarUsuarios();
+      }
+    }
+    el('abrir-usuarios').addEventListener('click', () => mostrarUsuarios(true));
+    el('voltar-painel').addEventListener('click', () => mostrarUsuarios(false));
+
+    function avisoUsuario(msg, erro) {
+      el('erro-usuario').classList.add('oculto');
+      el('ok-usuario').classList.add('oculto');
+      if (!msg) return;
+      const alvo = el(erro ? 'erro-usuario' : 'ok-usuario');
+      alvo.textContent = msg;
+      alvo.classList.remove('oculto');
+    }
+
+    async function carregarUsuarios() {
+      el('lista-usuarios').innerHTML = '<div class="vazio"><span class="girando"></span> Carregando usuários…</div>';
+      try {
+        contas.lista = (await api('listarUsuarios')).usuarios;
+        desenharUsuarios();
+      } catch (e) {
+        if (estado.sessao) el('lista-usuarios').innerHTML = '<div class="vazio">' + esc(mensagemErro(e)) + '</div>';
+      }
+    }
+
+    function situacaoHtml(u) {
+      const chip = (classe, texto) => '<span class="selo ' + classe + '">' + esc(texto) + '</span>';
+      const chips = [];
+      if (!u.ativo) chips.push(chip('st-cancelado', 'Inativo'));
+      if (u.admin) chips.push(chip('st-aberto', 'Administrador'));
+      if (u.avisos) chips.push(chip('st-aguardando', 'Recebe e-mails'));
+      if (u.vencida) chips.push(chip('st-recusada', 'Senha inicial vencida'));
+      else if (u.trocar) chips.push(chip('st-em-separacao', 'Aguardando primeiro acesso' + (u.validade ? ' (até ' + u.validade + ')' : '')));
+      return '<span class="chips">' + (chips.join('') || chip('st-atendida', 'Ativo')) + '</span>';
+    }
+
+    function desenharUsuarios() {
+      const eu = estado.sessao.usuario;
+      // Ativos primeiro, depois por nome
+      const lista = contas.lista.slice().sort((a, b) => (b.ativo - a.ativo) || a.nome.localeCompare(b.nome, 'pt-BR'));
+      el('lista-usuarios').innerHTML = lista.length ? lista.map(u =>
+        '<div class="linha linha-usuario' + (u.ativo ? '' : ' inativo') + '">' +
+        '<span class="item-pedido"><strong>' + esc(u.nome) + (u.usuario === eu ? ' (você)' : '') + '</strong><small>' + esc(u.usuario) + '</small></span>' +
+        '<span class="item-dado">' + (u.email ? esc(u.email) : '<em>sem e-mail</em>') + '</span>' +
+        situacaoHtml(u) +
+        '<span class="item-dado">' + (u.acesso ? esc(u.acesso) : '<em>nunca entrou</em>') + '</span>' +
+        '<span class="acoes-usuario">' +
+        '<button type="button" class="botao botao-secundario" data-acao="editar" data-usuario="' + esc(u.usuario) + '">Editar</button>' +
+        '<button type="button" class="botao botao-secundario" data-acao="liberar" data-usuario="' + esc(u.usuario) + '">Liberar senha</button>' +
+        (u.usuario === eu ? '' : '<button type="button" class="botao botao-secundario' + (u.ativo ? ' botao-perigo' : '') + '" data-acao="' + (u.ativo ? 'desativar' : 'reativar') + '" data-usuario="' + esc(u.usuario) + '">' + (u.ativo ? 'Desativar' : 'Reativar') + '</button>') +
+        '</span></div>').join('')
+        : '<div class="vazio">Nenhum usuário cadastrado.</div>';
+    }
+
+    function limparFormUsuario() {
+      contas.editando = '';
+      ['u-nome', 'u-usuario', 'u-email'].forEach(id => { el(id).value = ''; });
+      el('u-admin').checked = false;
+      el('u-avisos').checked = false;
+      el('u-usuario').readOnly = false;
+      el('u-titulo').textContent = 'Cadastrar usuário';
+      el('u-salvar').textContent = 'Cadastrar';
+      el('u-cancelar').classList.add('oculto');
+      avisoUsuario('');
+    }
+    el('u-cancelar').addEventListener('click', limparFormUsuario);
+
+    function editarUsuario(u) {
+      contas.editando = u.usuario;
+      el('u-nome').value = u.nome;
+      el('u-usuario').value = u.usuario;
+      el('u-usuario').readOnly = true; // o usuário identifica a conta
+      el('u-email').value = u.email;
+      el('u-admin').checked = u.admin;
+      el('u-avisos').checked = u.avisos;
+      el('u-titulo').textContent = 'Editar ' + u.nome;
+      el('u-salvar').textContent = 'Salvar alterações';
+      el('u-cancelar').classList.remove('oculto');
+      avisoUsuario('');
+      el('form-usuario').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el('u-nome').focus();
+    }
+
+    el('form-usuario').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const botao = el('u-salvar');
+      const texto = botao.textContent;
+      avisoUsuario('');
+      botao.disabled = true;
+      botao.innerHTML = '<span class="girando"></span> Salvando…';
+      try {
+        const r = await api('salvarUsuario', {
+          nome: el('u-nome').value.trim(), usuario: el('u-usuario').value.trim(), email: el('u-email').value.trim(),
+          admin: el('u-admin').checked, avisos: el('u-avisos').checked
+        });
+        const nome = el('u-nome').value.trim();
+        limparFormUsuario();
+        avisoUsuario(r.criado
+          ? 'Conta de ' + nome + ' criada. Passe a ela o usuário e a senha inicial; no primeiro acesso ela cria a própria senha (prazo de 7 dias).'
+          : 'Alterações de ' + nome + ' salvas.');
+        carregarUsuarios();
+      } catch (e) {
+        avisoUsuario(mensagemErro(e), true);
+      } finally {
+        botao.disabled = false;
+        botao.textContent = texto;
+      }
+    });
+
+    el('lista-usuarios').addEventListener('click', async ev => {
+      const botao = ev.target.closest('[data-acao]');
+      if (!botao) return;
+      const u = contas.lista.find(x => x.usuario === botao.dataset.usuario);
+      if (!u) return;
+      const acao = botao.dataset.acao;
+      if (acao === 'editar') return editarUsuario(u);
+      const perguntas = {
+        liberar: 'Liberar a senha de ' + u.nome + '? A senha atual deixa de valer e a pessoa entra com a senha inicial (válida por 7 dias) para criar uma nova.',
+        desativar: 'Desativar ' + u.nome + '? A pessoa perde o acesso na hora. A conta e o histórico continuam guardados e podem ser reativados.',
+        reativar: 'Reativar ' + u.nome + '? A pessoa volta a entrar com a senha que já tinha.'
+      };
+      if (!confirm(perguntas[acao])) return;
+      avisoUsuario('');
+      botao.disabled = true;
+      try {
+        if (acao === 'liberar') await api('liberarSenha', u.usuario);
+        else await api('ativarUsuario', u.usuario, acao === 'reativar');
+        avisoUsuario({
+          liberar: 'Senha de ' + u.nome + ' liberada. Avise a pessoa para entrar com a senha inicial e criar a própria senha em até 7 dias.',
+          desativar: u.nome + ' foi desativado(a).',
+          reativar: u.nome + ' foi reativado(a).'
+        }[acao]);
+        carregarUsuarios();
+      } catch (e) {
+        avisoUsuario(mensagemErro(e), true);
+        botao.disabled = false;
+      }
+    });
 
     try {
       const salva = JSON.parse(sessionStorage.getItem(CHAVE_SESSAO));
