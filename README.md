@@ -49,7 +49,8 @@ Mostra status, itens com quantidade solicitada e atendida, observação e histó
 Sem o número, a pessoa escolhe o setor e vê as requisições dele em aberto e as encerradas nos últimos 30 dias (é o link "Ver as requisições do setor" dos formulários da Intranet). Clicar no número abre o andamento.
 
 ### Painel
-- Login com usuário e senha da planilha. Na primeira entrada (senha provisória) é obrigatório criar a própria senha. Sessão de até 6 horas, guardada só na aba do navegador.
+- Login com usuário e senha. Na primeira entrada (senha inicial, válida por 7 dias) é obrigatório criar a própria senha, com pelo menos 8 caracteres. Sessão de até 6 horas, guardada só na aba do navegador.
+- **Usuários** (botão no topo, só para administrador): cadastrar, editar, **Liberar senha** (esqueceu a senha ou a inicial venceu) e **Desativar/Reativar** (quem sai da equipe é desativado, não apagado). Mostra quem é administrador, quem recebe e-mails, quem ainda não fez o primeiro acesso e o último acesso de cada um.
 - Lista das requisições em aberto e das encerradas nos últimos 30 dias, com filtros.
 - Detalhe: preencher a quantidade atendida de cada item, escolher o status e escrever observação.
 - Atualização automática a cada 60 segundos e notificações do navegador para requisições novas.
@@ -88,6 +89,7 @@ Resposta: `{ "ok": true, "dados": ... }` ou `{ "ok": false, "erro": "mensagem" }
 | `requisicoesDoSetor` | `setor` | acompanhar |
 | `entrar` / `sair` | `usuario, senha` / `token` | painel |
 | `trocarSenha` | `token, atual, nova` | painel |
+| `listarUsuarios` / `salvarUsuario` / `liberarSenha` / `ativarUsuario` | `token, ...` | painel (administrador) |
 | `listarRequisicoes` | `token` | painel |
 | `detalharRequisicao` | `token, numero` | painel |
 | `atualizarRequisicao` | `token, numero, { status, quantidades, observacao }` | painel |
